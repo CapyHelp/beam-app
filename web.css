@@ -9,4 +9,8 @@ body { background: #0e0e10; box-sizing: border-box; height: 100dvh; padding: env
 .tip { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; font-size: 14px; }
 .tip span { color: var(--muted); }
 .tip svg { width: 17px; height: 17px; vertical-align: -3px; }
+.pick { margin: 0 0 14px; }
+.pick b { color: var(--text); font-weight: 550; }
+.pick.busy { border-color: #5b8cff; }
+.pick.bad { border-color: #e5645f; }
 @media (min-width: 700px) { .app { max-width: 640px; margin: 0 auto; } }

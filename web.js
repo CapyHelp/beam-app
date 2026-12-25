@@ -16,6 +16,19 @@
     try { await navigator.share({ text: t }); } catch (e) { if (e.name !== 'AbortError') copyText($('#doneCode').textContent, 'Code copied'); }
   };
 
+  // ---------- picking files ----------
+  // Safari converts videos picked from Photos before the page gets them, and shows little while it does.
+  if (ios) {
+    const pick = $('#fileIn'), notes = ['#s-empty', '#s-compose'].map((q) => { const n = document.createElement('div'); n.className = 'tip pick'; $(q).querySelector('.vh').after(n); return n; });
+    const how = 'Sending videos? After the blue tick, <b>wait</b>: the iPhone prepares them first. Quicker: in Photos tap Share, “Save to Files”, then pick them here with <b>Choose Files</b>.';
+    const show = (html, cls = '') => notes.forEach((n) => { n.innerHTML = `<span>${html}</span>`; n.className = 'tip pick ' + cls; });
+    show(how);
+    pick.addEventListener('click', () => show(`<b>Waiting for your iPhone to hand over the files…</b><br>${how}`, 'busy'));
+    pick.addEventListener('change', () => { show(how); notes[1].hidden = true; });
+    pick.addEventListener('cancel', () => { notes[1].hidden = false; show(`<b>No files were added.</b> If you did pick some, the iPhone couldn’t prepare them. It may be low on storage, or they’re still in iCloud.<br><br>${how}`, 'bad'); });
+    notes[1].hidden = true;
+  }
+
   // ---------- saving received files ----------
   // An iPhone only lets a website save after a tap, through the Share menu ("Save to Files", "Save Image")
   const saveBtn = $('#rOpen'); saveBtn.lastChild.textContent = 'Save to iPhone'; saveBtn.classList.add('primary');
