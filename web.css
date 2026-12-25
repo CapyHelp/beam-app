@@ -1,0 +1,12 @@
+/* website on top of style.css + mobile.css */
+body { background: #0e0e10; box-sizing: border-box; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.app { height: 100%; }
+.side { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+.kb .side { display: none; }
+#net { display: none; }
+.toast { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.rsave:empty { display: none; }
+.tip { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 4px; font-size: 14px; }
+.tip span { color: var(--muted); }
+.tip svg { width: 17px; height: 17px; vertical-align: -3px; }
+@media (min-width: 700px) { .app { max-width: 640px; margin: 0 auto; } }

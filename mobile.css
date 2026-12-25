@@ -1,0 +1,61 @@
+/* Phone layer on top of style.css */
+* { -webkit-tap-highlight-color: transparent; }
+.app { display: flex; flex-direction: column-reverse; height: 100vh; height: 100dvh; }
+.main { flex: 1; overscroll-behavior: contain; }
+.side { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px; gap: 4px; border: 0; border-top: 1px solid var(--line); }
+.side .brand, .side .spacer, .side .quit { display: none; }
+.nav { flex-direction: column; justify-content: center; gap: 3px; height: 54px; padding: 0; font-size: 12px; position: relative; }
+.nav svg { width: 21px; height: 21px; }
+.nav .badge { position: absolute; top: 5px; left: calc(50% + 12px); margin: 0; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 10.5px; line-height: 16px; font-weight: 650; text-align: center; }
+.kb .side { display: none; }
+.view { padding: 20px 16px 28px; }
+.vh { margin-bottom: 16px; }
+.vh h1 { font-size: 24px; }
+#v-links .vh .btn, .hero-drop p, [data-act="folder"] { display: none; }
+.btn { height: 44px; font-size: 15px; }
+.btn.sm { height: 40px; font-size: 14px; padding: 0 13px; }
+.btn.lg { height: 50px; font-size: 16px; }
+.btn.sq, .btn.sm.sq { width: 44px; height: 44px; }
+.input, .custom .input, .bigl input, .lk input, .codebox input { font-size: 16px; height: 44px; }
+textarea.input { height: 34vh; }
+.hero-drop { padding: 72px 20px; }
+.hero-drop h2 { margin-bottom: 22px; font-size: 19px; }
+.dur button { height: 42px; font-size: 14px; }
+.custom .input { width: 96px; }
+.flist, #rList { max-height: none !important; min-height: 0; }
+.fi { padding: 8px 6px; }
+.fi .rm { opacity: 1; }
+.center-card { margin-top: 12px; padding: 28px 18px; }
+.bigcode { font-size: min(18px, 4.7vw); padding: 16px 8px; }
+.codebox { flex-direction: column; border: 0; padding: 0; gap: 10px; }
+.codebox input { flex: none; border: 1px solid var(--line-2); border-radius: 10px; height: 52px; }
+.codebox .btn { height: 50px; }
+.lc .foot { gap: 10px 14px; }
+.lc .top .fic { display: none; }
+.menu .pop button { padding: 11px 12px; font-size: 15px; }
+.rhead { flex-wrap: wrap; }
+.pf .rsave { order: 9; width: 100%; }
+.toast { bottom: 88px; max-width: calc(100vw - 32px); width: max-content; }
+.modal { place-items: start center; }
+.net { margin: 18px 0 0; padding: 14px 0 0; }
+.net .btn { width: auto; }
+.nolan .bigl, .nolan .orline, .nolan .lk { display: none; }
+
+/* nothing may be wider than the screen, however long a file name is or however narrow the phone */
+.main { overflow-x: hidden; }
+.compose, .lgrid { grid-template-columns: minmax(0, 1fr); }
+.compose > *, .lc, .panel { min-width: 0; max-width: 100%; }
+.dur { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dur button { padding: 0 4px; }
+.fi .nm span, .url, .rsave { overflow-wrap: anywhere; }
+.coderow { min-width: 0; }
+.coderow b { min-width: 0; overflow-wrap: anywhere; }
+.rhead > div { flex-basis: 100% !important; }
+.upstats { gap: 16px; }
+::-webkit-scrollbar { width: 0; height: 0; }
+@media (max-width: 345px) {
+  .view { padding-left: 12px; padding-right: 12px; }
+  .center-card { padding: 24px 12px; }
+  .btn { padding: 0 11px; }
+  .bigl .btn.primary, .lk .cp { font-size: 13px; }
+}

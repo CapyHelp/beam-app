@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beam</title>
+<meta name="description" content="Send files straight to a friend with a code">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Beam">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="theme-color" content="#0e0e10">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./mobile.css">
+<link rel="stylesheet" href="./web.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo" data-i="logo"></div><div><b>Beam</b><span>Send anything, instantly</span></div></div>
+    <button class="nav on" data-view="new"><i data-i="plus"></i>New share</button>
+    <button class="nav" data-view="links"><i data-i="link"></i>Active links<span class="badge" id="badge">0</span></button>
+    <button class="nav" data-view="recv"><i data-i="dl"></i>Receive</button>
+    <div class="spacer"></div>
+    <div class="net" id="net"></div>
+    <button class="btn ghost quit" id="quit"><i data-i="power"></i>Quit Beam</button>
+  </aside>
+
+  <main class="main">
+    <!-- ===== new share ===== -->
+    <section class="view on" id="v-new">
+      <!-- empty -->
+      <div id="s-empty">
+        <div class="vh"><div><h1>New share</h1></div></div>
+        <div class="hero-drop" id="heroDrop">
+          <div class="orb"><div class="ring"></div><div class="ring r2"></div><div class="core" data-i="upload"></div></div>
+          <h2>Drop files here</h2>
+          <p>or paste with <span class="kbd">Ctrl</span> <span class="kbd">V</span></p>
+          <div class="row c">
+            <button class="btn primary" data-act="files">Choose files</button>
+            <button class="btn" data-act="folder">Folder</button>
+            <button class="btn" data-act="text">Text</button>
+          </div>
+                  </div>
+      </div>
+
+      <!-- compose -->
+      <div id="s-compose" hidden>
+        <div class="vh"><div><h1>New share</h1></div></div>
+        <div class="compose">
+          <div class="panel files-panel">
+            <div class="ph"><b>Files</b><span id="fcount"></span></div>
+            <div class="flist" id="flist"></div>
+            <div class="pf">
+              <button class="btn sm" data-act="files"><i data-i="plus"></i>Add files</button>
+              <button class="btn sm" data-act="folder"><i data-i="folder"></i>Add folder</button>
+              <button class="btn sm" data-act="text"><i data-i="text"></i>Add text</button>
+              <span style="flex:1"></span>
+              <button class="btn sm ghost" id="clearAll">Clear all</button>
+            </div>
+          </div>
+          <div class="panel settings">
+            <div>
+              <label class="lbl" for="shareName">Link name</label>
+              <input class="input" id="shareName" maxlength="120">
+            </div>
+            <div>
+              <label class="lbl">Link lasts for</label>
+              <div class="dur" id="dur">
+                <button data-ttl="600">10 min</button>
+                <button data-ttl="3600" class="on">1 hour</button>
+                <button data-ttl="21600">6 hours</button>
+                <button data-ttl="86400">1 day</button>
+                <button data-ttl="259200">3 days</button>
+                <button data-ttl="604800">7 days</button>
+                <button data-ttl="custom">Custom</button>
+                <button data-ttl="0" style="grid-column:span 2">Until I stop it</button>
+              </div>
+              <div class="custom" id="custom">
+                <input class="input" id="customN" type="number" min="1" value="12">
+                <select class="input" id="customU"><option value="60">minutes</option><option value="3600" selected>hours</option><option value="86400">days</option></select>
+              </div>
+            </div>
+            <div class="summary">
+              <div><span>Files</span><b id="sumFiles">0</b></div>
+              <div><span>Total size</span><b id="sumSize">0 B</b></div>
+              <div><span>Expires</span><b id="sumExp">in 1 hour</b></div>
+            </div>
+            <button class="btn primary lg" id="create" style="width:100%">Create link</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- uploading -->
+      <div id="s-upload" hidden>
+        <div class="panel center-card">
+          <div class="ringwrap">
+            <svg viewBox="0 0 200 200"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6bff"/><stop offset="1" stop-color="#2ad4f5"/></linearGradient></defs>
+              <circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="12"/>
+              <circle class="val" id="ringVal" cx="100" cy="100" r="88" fill="none" stroke-width="12" stroke-dasharray="553" stroke-dashoffset="553"/></svg>
+            <div class="pct"><b id="upPct">0%</b><span>preparing link</span></div>
+          </div>
+          <div class="upstats">
+            <div><b id="upSpeed">—</b><span>speed</span></div>
+            <div><b id="upDone">0 B</b><span id="upTotal">of 0 B</span></div>
+            <div><b id="upEta">—</b><span>left</span></div>
+          </div>
+          <div class="curfile" id="upFile"></div>
+          <button class="btn danger" id="cancel"><i data-i="x"></i>Cancel</button>
+        </div>
+      </div>
+
+      <!-- done -->
+      <div id="s-done" hidden>
+        <div class="panel center-card">
+          <div class="success" data-i="check"></div>
+          <h2 id="doneTitle">Your link is ready</h2>
+          <p id="doneSub">Copied to your clipboard — just paste it to your friend.</p>
+          <div class="bigl"><input id="doneLink" readonly><button class="btn primary" id="doneCopy"><i data-i="copy"></i>Copy</button><a class="btn sq" id="doneOpen" target="_blank" rel="noopener" title="Open download page"><i data-i="open"></i></a></div>
+          <div class="orline"><span>or share the code</span></div>
+          <button class="bigcode mono" id="doneCode" title="Click to copy"></button>
+          <div class="row c">
+            <button class="btn" id="another">Share another</button>
+            <button class="btn ghost" data-go="links">View active links</button>
+          </div>
+          <div class="hint" id="doneHint" hidden><i data-i="info"></i><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== active links ===== -->
+    <section class="view" id="v-links">
+      <div class="vh"><div><h1>Active links</h1></div>
+        <button class="btn" data-go="new"><i data-i="plus"></i>New share</button></div>
+      <div class="lgrid" id="lgrid"></div>
+      <div class="emptyst" id="lempty">
+        <h3>No active links</h3>
+        <p>Links you create show up here.</p>
+        <button class="btn" data-go="new">Share something</button>
+      </div>
+    </section>
+
+    <!-- ===== receive ===== -->
+    <section class="view" id="v-recv">
+      <div class="vh"><div><h1>Receive</h1></div></div>
+      <div class="panel center-card" id="r-enter">
+        <h2>Enter a code</h2>
+        <p>Ask your friend for the code from their Beam.</p>
+        <form class="codebox" id="codeForm">
+          <input id="codeIn" class="mono" placeholder="word-word-word-00" autocomplete="off" spellcheck="false" aria-label="Code">
+          <button class="btn primary" id="codeGo">Connect</button>
+        </form>
+        <div class="rstatus" id="rStatus"></div>
+      </div>
+
+      <div id="r-files" hidden>
+        <div class="panel">
+          <div class="rhead">
+            <div class="logo" data-i="dl" style="color:#fff"></div>
+            <div style="flex:1;min-width:0"><b id="rName"></b><span id="rMeta"></span></div>
+            <span class="status live" id="rConn"><span class="dot on"></span>Connected directly</span>
+          </div>
+          <div class="rtotal" id="rTotal" hidden>
+            <div class="tbar"><i id="rBar"></i></div>
+            <div class="rstats"><span id="rDone"></span><span id="rSpeed"></span></div>
+          </div>
+          <div class="flist" id="rList" style="max-height:calc(100vh - 380px)"></div>
+          <div class="pf">
+            <button class="btn primary" id="rAll"><i data-i="down"></i>Download all</button>
+            <button class="btn" id="rOpen" hidden><i data-i="folder"></i>Open folder</button>
+            <span style="flex:1"></span>
+            <span class="rsave" id="rSave"></span>
+            <button class="btn ghost" id="rClose"><i data-i="x"></i>Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<input type="file" id="fileIn" multiple hidden>
+<input type="file" id="folderIn" webkitdirectory multiple hidden>
+
+<div class="dropover" id="dropover"><div class="box"><h2 style="margin:0">Drop to add</h2></div></div>
+
+<div class="modal" id="textModal">
+  <div class="panel">
+    <h3>Text</h3>
+    <textarea class="input" id="textArea" placeholder="Type or paste text"></textarea>
+    <div class="row" style="margin-top:12px">
+      <input class="input" id="textName" value="Note.txt" style="flex:1;min-width:160px" aria-label="File name">
+      <button class="btn" id="textCancel">Cancel</button>
+      <button class="btn primary" id="textAdd">Add</button>
+    </div>
+  </div>
+</div>
+
+<script src="./shell.js"></script>
+<script src="./common.js"></script>
+<script src="./p2p.js"></script>
+<script>
+const st = { items: [], ttl: '3600', up: null, server: null, prev: {}, prevT: 0, speeds: {}, cards: new Map(), lastId: null, recvAt: 0 };
+let nextId = 1;
+const fillIcons = (root = document) => root.querySelectorAll('[data-i]').forEach((el) => { if (!el.dataset.filled) { el.insertAdjacentHTML('afterbegin', ICONS[el.dataset.i] || ''); el.dataset.filled = 1; } });
+fillIcons();
+// <i data-i> wrappers should not add layout
+document.querySelectorAll('i[data-i]').forEach((i) => i.replaceWith(...i.childNodes));
+
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+
+// ---------- navigation ----------
+function go(view) {
+  document.querySelectorAll('.nav').forEach((n) => n.classList.toggle('on', n.dataset.view === view));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + view));
+  if (view === 'new' && !st.up && $('#s-done').hidden === false && !st.items.length) {/* keep done screen */}
+}
+document.addEventListener('click', (e) => {
+  const n = e.target.closest('[data-view],[data-go]'); if (n) go(n.dataset.view || n.dataset.go);
+  const a = e.target.closest('[data-act]');
+  if (a) { e.stopPropagation(); ({ files: () => $('#fileIn').click(), folder: () => $('#folderIn').click(), text: openText })[a.dataset.act](); }
+});
+function stage(name) {
+  for (const s of ['empty', 'compose', 'upload', 'done']) $('#s-' + s).hidden = s !== name;
+}
+$('#heroDrop').onclick = (e) => { if (!e.target.closest('button')) $('#fileIn').click(); };
+
+// ---------- items ----------
+function addItems(list) {
+  if (st.up) return toast('Wait for the current upload to finish');
+  if (!list.length) return;
+  for (const it of list) st.items.push({ id: nextId++, ...it });
+  go('new'); renderItems();
+}
+const addFiles = (files) => addItems([...files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name || 'file', text: false })));
+function addText(text, name = 'Pasted text.txt') {
+  if (!text.trim()) return;
+  if (!/\.[a-z0-9]{1,6}$/i.test(name)) name += '.txt';
+  const taken = new Set(st.items.map((i) => i.path));
+  let n = 2, nm = name;
+  while (taken.has(nm)) nm = name.replace(/(\.[^.]+)?$/, ` (${n++})$1`);
+  addItems([{ file: new File([text], nm, { type: 'text/plain' }), path: nm, text: true }]);
+}
+function defaultName() {
+  if (!st.items.length) return 'Shared files';
+  const tops = [...new Set(st.items.map((i) => i.path.split('/')[0]))];
+  return tops.length === 1 ? tops[0] : `${tops[0]} + ${tops.length - 1} more`;
+}
+function renderItems() {
+  if (!st.items.length) { stage('empty'); return; }
+  stage('compose');
+  const total = st.items.reduce((a, i) => a + i.file.size, 0);
+  $('#fcount').textContent = `${st.items.length} item${st.items.length === 1 ? '' : 's'} · ${fmtBytes(total)}`;
+  $('#sumFiles').textContent = st.items.length;
+  $('#sumSize').textContent = fmtBytes(total);
+  $('#shareName').placeholder = defaultName();
+  const shown = st.items.slice(0, 400);
+  $('#flist').innerHTML = shown.map((i) => `
+    <div class="fi">${fileIcon(i.path)}
+      <div class="nm"><b title="${esc(i.path)}">${esc(i.path)}</b><span>${i.text ? 'Text · ' : ''}${fmtBytes(i.file.size)}</span></div>
+      <button class="btn ghost sm sq rm" data-rm="${i.id}" title="Remove">${ICONS.x}</button>
+    </div>`).join('') + (st.items.length > 400 ? `<div class="fi" style="justify-content:center;color:var(--muted)">+ ${st.items.length - 400} more files</div>` : '');
+  renderExp();
+}
+$('#flist').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  st.items = st.items.filter((i) => i.id !== Number(b.dataset.rm)); renderItems();
+});
+$('#clearAll').onclick = () => { st.items = []; $('#shareName').value = ''; renderItems(); };
+$('#fileIn').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+$('#folderIn').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+
+// drag & drop anywhere (folders included)
+let depth = 0;
+const over = $('#dropover');
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].some((t) => t === 'Files' || t === 'text/plain');
+window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; over.classList.add('on'); });
+window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; over.classList.remove('on'); } });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', async (e) => {
+  e.preventDefault(); depth = 0; over.classList.remove('on');
+  const dt = e.dataTransfer;
+  const entries = [...(dt.items || [])].map((i) => i.kind === 'file' && i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (entries.length) {
+    const out = [];
+    for (const en of entries) out.push(...await walk(en, ''));
+    addItems(out.map((o) => ({ file: o.file, path: o.path, text: false })));
+  } else if (dt.files.length) addFiles(dt.files);
+  else if (dt.getData('text')) addText(dt.getData('text'), 'Dropped text.txt');
+});
+async function walk(entry, prefix) {
+  if (entry.isFile) return [await new Promise((ok, bad) => entry.file((f) => ok({ file: f, path: prefix + f.name }), bad))];
+  if (!entry.isDirectory) return [];
+  const reader = entry.createReader(); const all = [];
+  for (;;) { const b = await new Promise((ok, bad) => reader.readEntries(ok, bad)); if (!b.length) break; all.push(...b); }
+  const out = [];
+  for (const en of all) out.push(...await walk(en, prefix + entry.name + '/'));
+  return out;
+}
+
+document.addEventListener('paste', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const cd = e.clipboardData; if (!cd) return;
+  if (cd.files.length) {
+    e.preventDefault();
+    const files = [...cd.files].map((f, i) => (f.name === 'image.png' ? new File([f], `Screenshot ${new Date().toLocaleTimeString().replace(/:/g, '.')}${i ? ' ' + (i + 1) : ''}.png`, { type: f.type }) : f));
+    addFiles(files); toast(`Pasted ${files.length} file${files.length > 1 ? 's' : ''}`); return;
+  }
+  const t = cd.getData('text');
+  if (t) { e.preventDefault(); addText(t); toast('Pasted text'); }
+});
+
+// text modal
+const modal = $('#textModal');
+function openText() { modal.classList.add('show'); setTimeout(() => $('#textArea').focus(), 30); }
+const closeText = () => modal.classList.remove('show');
+$('#textCancel').onclick = closeText;
+modal.onclick = (e) => { if (e.target === modal) closeText(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeText(); document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')); } });
+$('#textAdd').onclick = () => { addText($('#textArea').value, $('#textName').value.trim() || 'Note.txt'); $('#textArea').value = ''; closeText(); };
+
+// duration
+$('#dur').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('#dur').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  st.ttl = b.dataset.ttl;
+  $('#custom').classList.toggle('on', st.ttl === 'custom');
+  if (st.ttl === 'custom') $('#customN').focus();
+  renderExp();
+});
+$('#customN').oninput = renderExp; $('#customU').onchange = renderExp;
+function ttlSeconds() {
+  if (st.ttl === 'custom') return Math.max(60, Math.round((parseFloat($('#customN').value) || 1) * Number($('#customU').value)));
+  return Number(st.ttl);
+}
+function renderExp() { const s = ttlSeconds(); $('#sumExp').textContent = s ? `in ${fmtDur(s * 1000)}` : 'Never (until stopped)'; }
+
+// ---------- links ----------
+function linkBase() {
+  const s = st.server;
+  if (s?.tunnel?.url) return s.tunnel.url;
+  if (s?.lan?.length) return s.lan[0];
+  return location.origin;
+}
+const shareUrl = (id) => `${linkBase()}/s/${id}`;
+const isPublic = () => !!st.server?.tunnel?.url;
+
+// ---------- upload ----------
+function putFile(id, item, order, onProgress) {
+  return new Promise((ok, bad) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', `/api/shares/${id}/files?${new URLSearchParams({ path: item.path, order, text: item.text ? '1' : '0' })}`);
+    x.upload.onprogress = (e) => onProgress(e.loaded);
+    x.onload = () => (x.status === 200 ? ok() : bad(new Error(JSON.parse(x.responseText || '{}').error || 'Upload failed')));
+    x.onerror = () => bad(new Error('Upload failed'));
+    x.onabort = () => bad(new Error('cancelled'));
+    st.up.xhrs.add(x);
+    x.onloadend = () => st.up?.xhrs.delete(x);
+    x.send(item.file);
+  });
+}
+$('#create').onclick = async () => {
+  if (!st.items.length || st.up) return;
+  const items = st.items.slice();
+  const total = items.reduce((a, i) => a + i.file.size, 0) || 1;
+  const loaded = new Map();
+  const up = st.up = { xhrs: new Set(), cancelled: false, id: null, current: '' };
+  stage('upload');
+  $('#upTotal').textContent = `of ${fmtBytes(total)}`;
+  let samples = [{ t: performance.now(), b: 0 }];
+  const C = 2 * Math.PI * 88;
+  const tick = () => {
+    const sum = [...loaded.values()].reduce((a, b) => a + b, 0), now = performance.now();
+    samples.push({ t: now, b: sum }); samples = samples.filter((s) => now - s.t < 2500);
+    const sp = samples.length > 1 ? (sum - samples[0].b) / ((now - samples[0].t) / 1000) : 0;
+    const pct = Math.min(1, sum / total);
+    $('#ringVal').style.strokeDashoffset = C * (1 - pct);
+    $('#upPct').textContent = Math.floor(pct * 100) + '%';
+    $('#upDone').textContent = fmtBytes(sum);
+    $('#upSpeed').textContent = sp > 0 ? fmtSpeed(sp) : '—';
+    $('#upEta').textContent = sp > 0 ? fmtDur(((total - sum) / sp) * 1000 + 999) : '—';
+    $('#upFile').textContent = up.current ? `Uploading ${up.current}` : '';
+  };
+  const timer = setInterval(tick, 200);
+  try {
+    const { id } = await api('POST', '/api/shares', { name: $('#shareName').value.trim() || defaultName(), ttl: ttlSeconds() });
+    up.id = id;
+    let next = 0;
+    const worker = async () => {
+      while (next < items.length && !up.cancelled) {
+        const i = next++;
+        up.current = items[i].path;
+        await putFile(id, items[i], i, (b) => loaded.set(i, b));
+        loaded.set(i, items[i].file.size);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, items.length) }, worker));
+    const s = await api('POST', `/api/shares/${id}/finalize`);
+    tick();
+    st.items = []; $('#shareName').value = '';
+    showDone(s);
+    refresh();
+  } catch (e) {
+    if (up.id) api('DELETE', `/api/shares/${up.id}`).catch(() => {});
+    if (e.message !== 'cancelled') toast(e.message); else toast('Upload cancelled');
+    renderItems();
+  } finally {
+    clearInterval(timer); st.up = null;
+  }
+};
+$('#cancel').onclick = () => { const up = st.up; if (!up) return; up.cancelled = true; for (const x of up.xhrs) x.abort(); };
+
+function showDone(s) {
+  st.lastId = s.id;
+  const url = shareUrl(s.id);
+  $('#doneLink').value = url; $('#doneOpen').href = url;
+  $('#doneCode').textContent = s.code;
+  $('#doneTitle').textContent = `“${s.name}” is live`;
+  $('#doneSub').textContent = `${s.files} file${s.files === 1 ? '' : 's'} · ${fmtBytes(s.size)} · ${s.expiresAt ? 'expires in ' + fmtDur(s.expiresAt - Date.now()) : 'stays up until you stop it'}. Link copied to your clipboard.`;
+  updateDoneHint();
+  stage('done');
+  copyText(url, 'Link copied to clipboard');
+}
+function updateDoneHint() {
+  const h = $('#doneHint');
+  h.hidden = isPublic();
+  h.querySelector('span').textContent = st.server?.tunnel?.state === 'starting'
+    ? 'This link works on your Wi-Fi only. The internet link will appear here in a few minutes. The code works anywhere.'
+    : 'The link works on your Wi-Fi only. The code works anywhere.';
+}
+$('#doneCopy').onclick = () => copyText($('#doneLink').value);
+$('#doneCode').onclick = () => copyText($('#doneCode').textContent, 'Code copied');
+$('#doneLink').onclick = (e) => e.target.select();
+$('#another').onclick = () => { stage('empty'); };
+
+// ---------- connection box ----------
+function renderNet() {
+  const s = st.server; if (!s) return;
+  const t = s.tunnel;
+  let dot = '', title = '', body = '', btn = '';
+  if (t.state === 'on') {
+    dot = 'on'; title = 'Links work anywhere';
+    body = `<div class="url mono">${esc(t.url.replace('https://', ''))}</div>`;
+    btn = `<button class="btn sm" data-t="stop">Turn off</button>`;
+  } else if (t.state === 'starting') {
+    dot = 'wait'; title = 'Getting your internet link…'; body = '<p>This can take a few minutes. Until then, links work on your Wi-Fi.</p>';
+  } else if (t.install.state === 'downloading') {
+    const pct = t.install.total ? Math.round((t.install.got / t.install.total) * 100) : 0;
+    dot = 'wait'; title = 'Setting up…'; body = `<p>Downloading tunnel… ${pct}%</p><div class="tbar"><i style="width:${pct}%"></i></div>`;
+  } else if (!t.installed) {
+    title = 'Wi-Fi only';
+    body = `<p>${t.install.error ? 'Setup failed: ' + esc(t.install.error) : 'Links work on your Wi-Fi. Codes work anywhere.'}</p>`;
+    if (t.platformAuto) btn = `<button class="btn sm" data-t="install">Make links work anywhere</button>`;
+  } else {
+    dot = t.state === 'error' ? 'bad' : ''; title = 'Wi-Fi only';
+    body = `<p>${esc(t.error || 'Links work on your Wi-Fi. Codes work anywhere.')}</p>`;
+    btn = `<button class="btn sm" data-t="start">Make links work anywhere</button>`;
+  }
+  const html = `<div class="t"><span class="dot ${dot}"></span>${esc(title)}</div>${body}${btn}`;
+  const net = $('#net');
+  if (net.dataset.h !== html) { net.innerHTML = html; net.dataset.h = html; }
+}
+$('#net').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  b.disabled = true;
+  await api('POST', '/api/tunnel', { action: b.dataset.t }).catch((err) => toast(err.message));
+  refresh();
+});
+
+// ---------- active link cards ----------
+const EXT = [['3600', '+1 hour'], ['21600', '+6 hours'], ['86400', '+1 day'], ['604800', '+7 days'], ['forever', 'Never expire']];
+function makeCard(s) {
+  const el = document.createElement('div');
+  el.className = 'panel lc';
+  el.innerHTML = `
+    <div class="top">${fileIcon(s.files > 1 ? 'x.zip' : s.name)}
+      <div class="nm"><b></b><span class="meta"></span></div>
+      <span class="status"></span>
+    </div>
+    <div class="coderow"><span>Code</span><b class="mono code"></b><button class="btn sm ghost cc" title="Copy code">${ICONS.copy}</button></div>
+    <div class="lk"><input readonly class="lnk"><button class="btn sm cp">${ICONS.copy}Copy</button><a class="btn sm sq op" target="_blank" rel="noopener" title="Open download page">${ICONS.open}</a></div>
+    <div class="tbar"><i></i></div>
+    <div class="foot">
+      <span class="tl">${ICONS.clock}<em></em></span>
+      <span>${ICONS.dl}<em class="dls"></em></span>
+      <span class="grow"></span>
+      <div class="menu"><button class="btn sm ext">${ICONS.plus}Extend</button><div class="pop">${EXT.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div></div>
+      <button class="btn sm danger stop">${ICONS.stop}Stop</button>
+    </div>`;
+  el.querySelector('.cp').onclick = () => copyText(el.querySelector('.lnk').value);
+  el.querySelector('.cc').onclick = () => copyText(s.code, 'Code copied');
+  el.querySelector('.code').textContent = s.code;
+  el.querySelector('.lnk').onclick = (e) => e.target.select();
+  const menu = el.querySelector('.menu');
+  el.querySelector('.ext').onclick = (e) => { e.stopPropagation(); document.querySelectorAll('.menu.open').forEach((m) => m !== menu && m.classList.remove('open')); menu.classList.toggle('open'); };
+  menu.querySelector('.pop').onclick = async (e) => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    menu.classList.remove('open');
+    const v = b.dataset.v;
+    await api('POST', `/api/shares/${s.id}/extend`, v === 'forever' ? { forever: true } : { add: Number(v) }).catch((err) => toast(err.message));
+    toast(v === 'forever' ? 'Link stays until you stop it' : `Added ${b.textContent.slice(1)}`); refresh();
+  };
+  const stop = el.querySelector('.stop');
+  stop.onclick = async () => {
+    if (!stop.classList.contains('armed')) {
+      stop.classList.add('armed'); stop.innerHTML = `${ICONS.stop}Click to confirm`;
+      setTimeout(() => { stop.classList.remove('armed'); stop.innerHTML = `${ICONS.stop}Stop`; }, 3000);
+      return;
+    }
+    stop.disabled = true;
+    await api('DELETE', `/api/shares/${s.id}`).catch((err) => toast(err.message));
+    el.style.transition = 'opacity .25s, transform .25s'; el.style.opacity = '0'; el.style.transform = 'scale(.97)';
+    toast('Stopped — that link no longer works');
+    if (st.lastId === s.id && !$('#s-done').hidden) stage(st.items.length ? 'compose' : 'empty');
+    setTimeout(refresh, 250);
+  };
+  return el;
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.menu')) document.querySelectorAll('.menu.open').forEach((m) => m.classList.remove('open')); });
+
+function renderLinks() {
+  const s = st.server; if (!s) return;
+  const grid = $('#lgrid');
+  const ids = new Set(s.shares.map((x) => x.id));
+  for (const [id, el] of st.cards) if (!ids.has(id)) { el.remove(); st.cards.delete(id); }
+  // listen for friends connecting with each share's code; hang up on stopped shares
+  for (const id of P2P.hosted()) if (!ids.has(id)) P2P.unhost(id);
+  for (const sh of s.shares) P2P.host(sh);
+  s.shares.forEach((sh, idx) => {
+    let el = st.cards.get(sh.id);
+    if (!el) { el = makeCard(sh); st.cards.set(sh.id, el); }
+    if (grid.children[idx] !== el) grid.insertBefore(el, grid.children[idx] || null);
+    el.querySelector('.top b').textContent = sh.name;
+    el.querySelector('.meta').textContent = `${sh.files} file${sh.files === 1 ? '' : 's'} · ${fmtBytes(sh.size)}`;
+    const url = shareUrl(sh.id), lnk = el.querySelector('.lnk');
+    if (lnk.value !== url) lnk.value = url;
+    el.querySelector('.op').href = url;
+    el.querySelector('.dls').textContent = `${sh.downloads} download${sh.downloads === 1 ? '' : 's'}`;
+    const sp = st.speeds[sh.id] || 0, status = el.querySelector('.status');
+    el.classList.toggle('live', sh.active > 0);
+    status.classList.toggle('live', sh.active > 0);
+    status.innerHTML = sh.active > 0 ? `<span class="dot on"></span>${sh.active} downloading${sp > 0 ? ' · ' + fmtSpeed(sp) : ''}` : 'Waiting';
+    el.dataset.exp = sh.expiresAt ?? ''; el.dataset.created = sh.createdAt;
+  });
+  $('#badge').textContent = s.shares.length || '';
+  $('#lempty').style.display = s.shares.length ? 'none' : 'block';
+  tickTimers();
+}
+function tickTimers() {
+  const now = Date.now() + (st.server ? st.server.now - st.recvAt : 0);
+  for (const el of st.cards.values()) {
+    const em = el.querySelector('.tl em'), bar = el.querySelector('.tbar'), exp = el.dataset.exp;
+    if (!exp) { em.textContent = 'No expiry'; bar.firstElementChild.style.width = '100%'; bar.classList.remove('soon'); em.classList.remove('soontxt'); continue; }
+    const left = Number(exp) - now, span = Number(exp) - Number(el.dataset.created);
+    em.textContent = left > 0 ? `${fmtDur(left)} left` : 'Expiring…';
+    bar.firstElementChild.style.width = Math.max(0, Math.min(100, (left / span) * 100)) + '%';
+    const soon = left < 10 * 60e3; bar.classList.toggle('soon', soon); em.classList.toggle('soontxt', soon);
+  }
+}
+
+async function refresh() {
+  try {
+    const s = await api('GET', '/api/state');
+    const now = performance.now(), dt = (now - st.prevT) / 1000;
+    for (const sh of s.shares) {
+      const p = st.prev[sh.id];
+      st.speeds[sh.id] = p != null && dt > 0 && dt < 10 ? Math.max(0, (sh.bytesServed - p) / dt) : 0;
+      st.prev[sh.id] = sh.bytesServed;
+    }
+    st.prevT = now; st.server = s; st.recvAt = Date.now();
+    renderNet(); renderLinks();
+    if (st.lastId && !$('#s-done').hidden) {
+      const u = shareUrl(st.lastId);
+      if ($('#doneLink').value !== u) { $('#doneLink').value = u; $('#doneOpen').href = u; if (isPublic()) toast('Internet link ready. Copy it again to share it.', 6000); }
+      updateDoneHint();
+    }
+  } catch {
+    $('#net').innerHTML = '<div class="t"><span class="dot bad"></span>Beam stopped</div><p>Start Beam again to keep sharing.</p>';
+    $('#net').dataset.h = '';
+  }
+}
+
+// ---------- receive with a code ----------
+const rx = { sess: null, man: null, job: null, busy: false, got: {}, savedTo: '' };
+function rStatus(msg, kind = '') {
+  $('#rStatus').className = 'rstatus ' + kind;
+  $('#rStatus').innerHTML = msg ? (kind === 'wait' ? '<span class="spin"></span>' : kind === 'err' ? ICONS.info : '') + esc(msg) : '';
+}
+$('#codeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const code = $('#codeIn').value;
+  if (!code.trim() || rx.busy) return;
+  rx.busy = true; $('#codeGo').disabled = true;
+  try {
+    const sess = await P2P.connect(code, (m) => rStatus(m, 'wait'));
+    rStatus('Connected! Getting the file list…', 'wait');
+    const man = await Promise.race([sess.manifest, new Promise((_, bad) => setTimeout(() => bad(new Error('Your friend’s Beam didn’t respond.')), 15000))]);
+    rx.sess = sess; rx.man = man; rx.job = null; rx.got = {};
+    sess.onclose = () => {
+      if (rx.sess !== sess) return;
+      $('#rConn').className = 'status'; $('#rConn').innerHTML = '<span class="dot bad"></span>Disconnected';
+      $('#rAll').disabled = true;
+    };
+    rStatus('');
+    showManifest();
+  } catch (err) {
+    rStatus(err.message, 'err');
+  } finally { rx.busy = false; $('#codeGo').disabled = false; }
+};
+$('#codeIn').addEventListener('input', (e) => { rStatus(''); });
+
+function showManifest() {
+  const m = rx.man;
+  $('#r-enter').hidden = true; $('#r-files').hidden = false;
+  $('#rName').textContent = m.name;
+  $('#rMeta').textContent = `${m.files.length} file${m.files.length === 1 ? '' : 's'} · ${fmtBytes(m.size)}`;
+  const conn = () => { $('#rConn').className = 'status live'; $('#rConn').innerHTML = `<span class="dot on"></span>Connected${rx.sess.gone ? '' : ' directly'}${rx.sess.fast ? ' · fast lane' : ''}`; };
+  conn(); rx.sess.onlane = conn;
+  $('#rAll').disabled = false; $('#rAll').hidden = false; $('#rOpen').hidden = true; $('#rTotal').hidden = true; $('#rSave').textContent = '';
+  $('#rList').innerHTML = m.files.map((f, i) => `
+    <div class="fi rf" id="rf${i}">${fileIcon(f.path)}
+      <div class="nm"><b title="${esc(f.path)}">${esc(f.path)}</b><span class="rfs">${fmtBytes(f.size)}</span>
+        <div class="tbar rfb" hidden><i></i></div></div>
+      <button class="btn sm sq" data-rget="${i}" title="Download">${ICONS.down}</button>
+    </div>`).join('');
+}
+$('#rList').addEventListener('click', (e) => { const b = e.target.closest('[data-rget]'); if (b) download([Number(b.dataset.rget)]); });
+$('#rAll').onclick = () => download(rx.man.files.map((_, i) => i).filter((i) => !rx.got[i]));
+$('#rClose').onclick = () => {
+  rx.sess?.close(); rx.sess = null; rx.man = null;
+  $('#r-files').hidden = true; $('#r-enter').hidden = false; $('#codeIn').value = ''; rStatus('');
+};
+$('#rOpen').onclick = () => rx.job && api('POST', `/api/recv/${rx.job}/open`).catch((e) => toast(e.message));
+
+async function download(list) {
+  if (rx.busy || !rx.sess || !list.length) return;
+  rx.busy = true; $('#rAll').disabled = true;
+  document.querySelectorAll('[data-rget]').forEach((b) => (b.disabled = true));
+  const sess = rx.sess, files = rx.man.files;
+  const total = list.reduce((a, i) => a + files[i].size, 0) || 1;
+  let base = 0, cur = 0, samples = [{ t: performance.now(), b: 0 }];
+  $('#rTotal').hidden = false;
+  const tick = () => {
+    const sum = base + cur, now = performance.now();
+    samples.push({ t: now, b: sum }); samples = samples.filter((s) => now - s.t < 2500);
+    const sp = samples.length > 1 ? (sum - samples[0].b) / ((now - samples[0].t) / 1000) : 0;
+    $('#rBar').style.width = Math.min(100, (sum / total) * 100) + '%';
+    $('#rDone').textContent = `${fmtBytes(sum)} of ${fmtBytes(total)}`;
+    $('#rSpeed').textContent = sp > 0 ? `${fmtSpeed(sp)} · ${fmtDur(((total - sum) / sp) * 1000 + 999)} left` : 'Starting…';
+  };
+  const timer = setInterval(tick, 250);
+  try {
+    if (!rx.job) { const j = await api('POST', '/api/recv', { name: rx.man.name }); rx.job = j.job; rx.savedTo = j.dir; }
+    for (const i of list) {
+      const f = files[i], row = $(`#rf${i}`), bar = row.querySelector('.rfb');
+      bar.hidden = false; row.querySelector('.rfs').textContent = 'Downloading…';
+      cur = 0;
+      await sess.receive(i, f.size, async (parts, off) => {
+        const r = await fetch(`/api/recv/${rx.job}?${new URLSearchParams({ path: f.path, offset: off, ...(sess.lanes ? { keep: 1 } : {}) })}`, { method: 'PUT', body: new Blob(parts) });
+        if (!r.ok) throw new Error('Couldn’t save to disk (is it full?)');
+      }, (got) => { cur = got; bar.firstElementChild.style.width = (got / (f.size || 1)) * 100 + '%'; }, { job: rx.job, path: f.path });
+      base += f.size; cur = 0; rx.got[i] = true;
+      row.querySelector('.rfs').innerHTML = `<span style="color:var(--good)">Saved</span> · ${fmtBytes(f.size)}`;
+      row.querySelector('[data-rget]').innerHTML = ICONS.check;
+    }
+    tick();
+    $('#rSpeed').textContent = 'Done';
+    $('#rSave').textContent = `Saved to ${rx.savedTo.replace(/^.*[\\/](Downloads[\\/])/, '$1')}`;
+    $('#rOpen').hidden = false;
+    toast('Download complete');
+  } catch (err) {
+    toast(err.message === 'cancelled' ? 'Cancelled' : err.message);
+  } finally {
+    clearInterval(timer); rx.busy = false;
+    if (rx.sess && !rx.sess.closed) {
+      $('#rAll').disabled = rx.man.files.every((_, i) => rx.got[i]);
+      document.querySelectorAll('[data-rget]').forEach((b) => (b.disabled = !!rx.got[b.dataset.rget]));
+    }
+  }
+}
+
+// ---------- quit ----------
+const quitBtn = $('#quit');
+quitBtn.onclick = async () => {
+  if (!quitBtn.classList.contains('armed')) {
+    quitBtn.classList.add('armed');
+    const n = st.server?.shares.length || 0;
+    quitBtn.lastChild.textContent = n ? `Stops ${n} link${n > 1 ? 's' : ''} — click again` : 'Click again to quit';
+    setTimeout(() => { quitBtn.classList.remove('armed'); quitBtn.lastChild.textContent = 'Quit Beam'; }, 3000);
+    return;
+  }
+  await api('POST', '/api/quit').catch(() => {});
+  document.body.innerHTML = '<div class="emptyst" style="padding-top:30vh"><h3>Beam is closed</h3><p>You can close this window.</p></div>';
+  setTimeout(() => window.close(), 400);
+};
+window.addEventListener('beforeunload', (e) => { if (st.up || st.server?.shares.some((s) => s.active > 0)) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- Beam's own window: black top bar with min / max / close ----------
+const host = window.chrome && window.chrome.webview;
+if (host) {
+  document.documentElement.classList.add('framed');
+  const bar = document.createElement('div');
+  bar.className = 'titlebar';
+  const W = (d) => `<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1">${d}</svg>`;
+  const MAX = W('<rect x=".5" y=".5" width="9" height="9"/>'), RESTORE = W('<rect x=".5" y="2.5" width="7" height="7"/><path d="M2.5 2.5v-2h7v7h-2"/>');
+  bar.innerHTML = `<div class="drag"></div>
+    <button data-w="min" title="Minimize">${W('<path d="M0 5.5h10"/>')}</button>
+    <button data-w="max" title="Maximize">${MAX}</button>
+    <button data-w="close" class="x" title="Close">${W('<path d="M.5.5l9 9M9.5.5l-9 9"/>')}</button>`;
+  document.body.prepend(bar);
+  const drag = bar.querySelector('.drag');
+  drag.addEventListener('mousedown', (e) => { if (e.button === 0 && e.detail === 1) host.postMessage('drag'); });
+  drag.addEventListener('dblclick', () => host.postMessage('max'));
+  let closeArmed = false;
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-w]'); if (!b) return;
+    if (b.dataset.w === 'close' && (st.up || st.server?.shares.some((s) => s.active > 0) || rx.busy) && !closeArmed) {
+      closeArmed = true; setTimeout(() => (closeArmed = false), 3000);
+      return toast('Someone is downloading — click × again to close anyway', 3000);
+    }
+    host.postMessage(b.dataset.w);
+  });
+  host.addEventListener('message', (e) => {
+    if (e.data === 'state:max') { bar.querySelector('[data-w="max"]').innerHTML = RESTORE; bar.querySelector('[data-w="max"]').title = 'Restore'; }
+    if (e.data === 'state:normal') { bar.querySelector('[data-w="max"]').innerHTML = MAX; bar.querySelector('[data-w="max"]').title = 'Maximize'; }
+  });
+}
+
+stage('empty');
+if (location.hash === '#installed') {
+  history.replaceState(null, '', '/');
+  setTimeout(() => toast('Installed — search “Beam” in Start to open it anytime', 6000), 600);
+}
+refresh();
+setInterval(refresh, 1500);
+setInterval(tickTimers, 1000);
+</script>
+<script src="./mobile.js"></script>
+<script src="./web.js"></script>
+</body>
+</html>
